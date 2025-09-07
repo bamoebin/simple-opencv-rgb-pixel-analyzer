@@ -1,0 +1,104 @@
+{% extends "base.html" %} 
+{% block title %}006_Digital Image Processing - RGB Array Analyzer{% endblock %} 
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-md-8">
+    <div class="card shadow-lg">
+      <div class="card-header bg-gradient text-white text-center" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);">
+        <h2 class="mb-0" style="color: #000;">RGB Array Analysis of Digital Images</h2>
+        <p class="mb-0 mt-2" style="color: #000;">Upload an image to see its RGB data representation</p>
+      </div>
+      <div class="card-body p-5">
+        <form action="/upload/" enctype="multipart/form-data" method="post" class="text-center">
+          <div class="mb-4">
+            <div class="upload-area border-2 border-dashed rounded-3 p-4" style="border-color: #667eea !important; background: #f8f9ff;">
+              <div class="mb-3">
+                <i class="fas fa-cloud-upload-alt" style="font-size: 3rem; color: #667eea;"></i>
+              </div>
+              <input
+                name="file"
+                type="file"
+                accept="image/*"
+                class="form-control form-control-lg"
+                required
+                id="fileInput"
+                style="border: 2px solid #667eea;"
+              />
+              <small class="text-muted mt-2 d-block">
+                📸 Supported formats: JPG, PNG, GIF, BMP<br>
+                💡 <strong>Tips:</strong> Try uploading a small image (16x16 px) to see the pixel matrix visualization!
+              </small>
+            </div>
+          </div>
+          
+          <div class="d-grid">
+            <button type="submit" class="btn btn-lg text-white" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); border: none;">
+              <i class="fas fa-analyze"></i> Analyze Image
+            </button>
+          </div>
+        </form>
+        
+        <div class="mt-4 p-3 rounded" style="background: #e3f2fd;">
+          <h5 class="text-center mb-3">📚 What Will You Learn?</h5>
+          <div class="row text-center">
+            <div class="col-md-3">
+              <div class="feature-item">
+                <div class="mb-2">🎨</div>
+                <small><strong>RGB Channels</strong><br>Separation of red, green, and blue colors</small>
+              </div>
+            </div>
+            <div class="col-md-3">
+              <div class="feature-item">
+                <div class="mb-2">📊</div>
+                <small><strong>Histogram</strong><br>Distribution of pixel intensities</small>
+              </div>
+            </div>
+            <div class="col-md-3">
+              <div class="feature-item">
+                <div class="mb-2">🔢</div>
+                <small><strong>Matrix Data</strong><br>Array representation of the image</small>
+              </div>
+            </div>
+            <div class="col-md-3">
+              <div class="feature-item">
+                <div class="mb-2">📈</div>
+                <small><strong>Statistics</strong><br>Min, Max, Mean, Std Dev</small>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<style>
+  .upload-area {
+    transition: all 0.3s ease;
+  }
+  .upload-area:hover {
+    background: #e8f0fe !important;
+    transform: translateY(-2px);
+  }
+  .feature-item {
+    padding: 10px;
+    margin: 5px 0;
+  }
+  .feature-item div {
+    font-size: 1.5rem;
+  }
+</style>
+
+<script>
+  document.getElementById('fileInput').addEventListener('change', function(e) {
+    const file = e.target.files[0];
+    if (file) {
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        // You could add a preview here if needed
+      };
+      reader.readAsDataURL(file);
+    }
+  });
+</script>
+{% endblock %}

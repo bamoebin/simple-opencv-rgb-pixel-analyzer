@@ -1,0 +1,384 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Display Array RGB - Digital Image Processing</title>
+    <link
+      href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css"
+      rel="stylesheet"
+    />
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+      .pixel-matrix {
+        display: grid;
+        gap: 1px;
+        max-width: 300px;
+        margin: 0 auto;
+        background-color: #000;
+        padding: 2px;
+        border-radius: 4px;
+      }
+      .pixel {
+        width: 15px;
+        height: 15px;
+        font-size: 8px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: white;
+        text-shadow: 1px 1px 1px rgba(0,0,0,0.8);
+        font-weight: bold;
+        cursor: pointer;
+        transition: transform 0.2s;
+      }
+      .pixel:hover {
+        transform: scale(1.2);
+        z-index: 10;
+        position: relative;
+        border: 2px solid white;
+      }
+      .stats-card {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        border-radius: 10px;
+        padding: 20px;
+        margin: 10px 0;
+      }
+      .channel-tabs {
+        background: #f8f9fa;
+        border-radius: 10px;
+        padding: 15px;
+        margin: 20px 0;
+      }
+      .tab-content {
+        margin-top: 20px;
+      }
+      .array-display {
+        max-height: 300px;
+        overflow-y: auto;
+        background: #f8f9fa;
+        border-radius: 8px;
+        padding: 15px;
+        font-family: 'Courier New', monospace;
+      }
+      .info-badge {
+        background: linear-gradient(45deg, #FF6B6B, #4ECDC4);
+        color: white;
+        padding: 8px 16px;
+        border-radius: 20px;
+        display: inline-block;
+        margin: 5px;
+        font-weight: bold;
+      }
+    </style>
+  </head>
+  <body class="bg-light">
+    <nav class="navbar navbar-expand-lg navbar-dark bg-primary">
+      <div class="container-fluid">
+        <a class="navbar-brand" href="/">JTK PCD 2025 - Farras Ahmad Rasyid - 231524006</a>
+      </div>
+    </nav>
+
+    <div class="container mt-4">
+      <!-- Image Info Section -->
+      <div class="row mb-4">
+        <div class="col-12">
+          <h2 class="text-center mb-4">📸 Digital Image Processing</h2>
+          <div class="text-center">
+            <span class="info-badge">📁 {{ image_info.filename }}</span>
+            <span class="info-badge">📏 {{ image_info.width }} × {{ image_info.height }} pixels</span>
+            <span class="info-badge">🔢 {{ image_info.total_pixels }} total pixels</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Original Image -->
+      <div class="row mb-4">
+        <div class="col-12">
+          <div class="card shadow">
+            <div class="card-header bg-primary text-white text-center">
+              <h4>🖼️ Pic</h4>
+            </div>
+            <div class="card-body text-center">
+              <img
+                src="{{ image_path }}"
+                alt="Uploaded Image"
+                class="img-fluid rounded shadow-lg"
+                style="max-height: 400px;"
+              />
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Statistics Section -->
+      <div class="row mb-4">
+        <div class="col-md-4">
+          <div class="stats-card text-center">
+            <h5>🔴 Channel: Red</h5>
+            <p><strong>Min:</strong> {{ stats.R.min }}</p>
+            <p><strong>Max:</strong> {{ stats.R.max }}</p>
+            <p><strong>Mean:</strong> {{ "%.2f"|format(stats.R.mean) }}</p>
+            <p><strong>Std:</strong> {{ "%.2f"|format(stats.R.std) }}</p>
+          </div>
+        </div>
+        <div class="col-md-4">
+          <div class="stats-card text-center" style="background: linear-gradient(135deg, #4CAF50 0%, #45a049 100%);">
+            <h5>🟢 Channel: Green</h5>
+            <p><strong>Min:</strong> {{ stats.G.min }}</p>
+            <p><strong>Max:</strong> {{ stats.G.max }}</p>
+            <p><strong>Mean:</strong> {{ "%.2f"|format(stats.G.mean) }}</p>
+            <p><strong>Std:</strong> {{ "%.2f"|format(stats.G.std) }}</p>
+          </div>
+        </div>
+        <div class="col-md-4">
+          <div class="stats-card text-center" style="background: linear-gradient(135deg, #2196F3 0%, #1976D2 100%);">
+            <h5>🔵 Channel: Blue</h5>
+            <p><strong>Min:</strong> {{ stats.B.min }}</p>
+            <p><strong>Max:</strong> {{ stats.B.max }}</p>
+            <p><strong>Mean:</strong> {{ "%.2f"|format(stats.B.mean) }}</p>
+            <p><strong>Std:</strong> {{ "%.2f"|format(stats.B.std) }}</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Histogram Section -->
+      <div class="row mb-4">
+        <div class="col-12">
+          <div class="card shadow">
+            <div class="card-header bg-info text-white text-center">
+              <h4>📊 Histogram RGB</h4>
+            </div>
+            <div class="card-body">
+              <canvas id="histogramChart" width="400" height="200"></canvas>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Pixel Matrix Visualization (for small images) -->
+      {% if image_info.width <= 20 and image_info.height <= 20 %}
+      <div class="row mb-4">
+        <div class="col-12">
+          <div class="card shadow">
+            <div class="card-header bg-success text-white text-center">
+              <h4>🎨 Pixel Matrix Visualization</h4>
+              <small>Click a pixel to see its RGB values.</small>
+            </div>
+            <div class="card-body">
+              <ul class="nav nav-tabs" id="matrixTabs" role="tablist">
+                <li class="nav-item" role="presentation">
+                  <button class="nav-link active" id="rgb-tab" data-bs-toggle="tab" data-bs-target="#rgb-matrix" type="button" role="tab">RGB Combined</button>
+                </li>
+                <li class="nav-item" role="presentation">
+                  <button class="nav-link" id="red-tab" data-bs-toggle="tab" data-bs-target="#red-matrix" type="button" role="tab">Red Channel</button>
+                </li>
+                <li class="nav-item" role="presentation">
+                  <button class="nav-link" id="green-tab" data-bs-toggle="tab" data-bs-target="#green-matrix" type="button" role="tab">Green Channel</button>
+                </li>
+                <li class="nav-item" role="presentation">
+                  <button class="nav-link" id="blue-tab" data-bs-toggle="tab" data-bs-target="#blue-matrix" type="button" role="tab">Blue Channel</button>
+                </li>
+              </ul>
+              <div class="tab-content mt-3">
+                <div class="tab-pane fade show active" id="rgb-matrix" role="tabpanel">
+                  <div id="pixelMatrixRGB" class="pixel-matrix"></div>
+                </div>
+                <div class="tab-pane fade" id="red-matrix" role="tabpanel">
+                  <div id="pixelMatrixR" class="pixel-matrix"></div>
+                </div>
+                <div class="tab-pane fade" id="green-matrix" role="tabpanel">
+                  <div id="pixelMatrixG" class="pixel-matrix"></div>
+                </div>
+                <div class="tab-pane fade" id="blue-matrix" role="tabpanel">
+                  <div id="pixelMatrixB" class="pixel-matrix"></div>
+                </div>
+              </div>
+              <div id="pixelInfo" class="alert alert-info mt-3" style="display: none;"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+      {% endif %}
+
+      <!-- Array RGB Section -->
+      <div class="row mb-4">
+        <div class="col-12">
+          <div class="card shadow">
+            <div class="card-header bg-dark text-white text-center">
+              <h4>🔢 Array RGB Data</h4>
+            </div>
+            <div class="card-body">
+              <ul class="nav nav-tabs" id="arrayTabs" role="tablist">
+                <li class="nav-item" role="presentation">
+                  <button class="nav-link active" id="red-array-tab" data-bs-toggle="tab" data-bs-target="#red-array" type="button" role="tab">🔴 Red Array</button>
+                </li>
+                <li class="nav-item" role="presentation">
+                  <button class="nav-link" id="green-array-tab" data-bs-toggle="tab" data-bs-target="#green-array" type="button" role="tab">🟢 Green Array</button>
+                </li>
+                <li class="nav-item" role="presentation">
+                  <button class="nav-link" id="blue-array-tab" data-bs-toggle="tab" data-bs-target="#blue-array" type="button" role="tab">🔵 Blue Array</button>
+                </li>
+              </ul>
+              <div class="tab-content">
+                <div class="tab-pane fade show active" id="red-array" role="tabpanel">
+                  <div class="array-display">
+                    <pre>{{ rgb_array['R'] }}</pre>
+                  </div>
+                </div>
+                <div class="tab-pane fade" id="green-array" role="tabpanel">
+                  <div class="array-display">
+                    <pre>{{ rgb_array['G'] }}</pre>
+                  </div>
+                </div>
+                <div class="tab-pane fade" id="blue-array" role="tabpanel">
+                  <div class="array-display">
+                    <pre>{{ rgb_array['B'] }}</pre>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="text-center mt-4 mb-5">
+        <a href="/" class="btn btn-primary btn-lg">🔄 Upload Another Image</a>
+      </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+      // Histogram Chart
+      const histogramData = JSON.parse('{{ histograms | tojson }}');
+      const ctx = document.getElementById('histogramChart').getContext('2d');
+      
+      const labels = Array.from({length: 256}, (_, i) => i);
+      
+      const histogramChart = new Chart(ctx, {
+        type: 'line',
+        data: {
+          labels: labels,
+          datasets: [
+            {
+              label: 'Red',
+              data: histogramData.R,
+              borderColor: 'rgb(255, 99, 132)',
+              backgroundColor: 'rgba(255, 99, 132, 0.1)',
+              fill: true,
+              tension: 0.1
+            },
+            {
+              label: 'Green',
+              data: histogramData.G,
+              borderColor: 'rgb(75, 192, 192)',
+              backgroundColor: 'rgba(75, 192, 192, 0.1)',
+              fill: true,
+              tension: 0.1
+            },
+            {
+              label: 'Blue',
+              data: histogramData.B,
+              borderColor: 'rgb(54, 162, 235)',
+              backgroundColor: 'rgba(54, 162, 235, 0.1)',
+              fill: true,
+              tension: 0.1
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          scales: {
+            x: {
+              title: {
+                display: true,
+                text: 'Intensitas Pixel (0-255)'
+              }
+            },
+            y: {
+              title: {
+                display: true,
+                text: 'Frekuensi'
+              }
+            }
+          },
+          plugins: {
+            title: {
+              display: true,
+              text: 'Distribusi Intensitas Warna RGB'
+            }
+          }
+        }
+      });
+
+      // Pixel Matrix Visualization
+      const imageWidth = parseInt('{{ image_info.width }}');
+      const imageHeight = parseInt('{{ image_info.height }}');
+      
+      if (imageWidth <= 20 && imageHeight <= 20) {
+      const rgbData = JSON.parse('{{ rgb_array | tojson | safe }}');
+      const width = imageWidth;
+      const height = imageHeight;
+
+      function createPixelMatrix(containerId, channel) {
+        const container = document.getElementById(containerId);
+        container.innerHTML = '';
+        
+        for (let i = 0; i < height; i++) {
+          for (let j = 0; j < width; j++) {
+            const pixel = document.createElement('div');
+            pixel.className = 'pixel';
+            
+            const rValue = rgbData.R[i][j];
+            const gValue = rgbData.G[i][j];
+            const bValue = rgbData.B[i][j];
+            
+            if (channel === 'RGB') {
+              pixel.style.backgroundColor = `rgb(${rValue}, ${gValue}, ${bValue})`;
+              pixel.textContent = `${rValue},${gValue},${bValue}`;
+            } else if (channel === 'R') {
+              pixel.style.backgroundColor = `rgb(${rValue}, 0, 0)`;
+              pixel.textContent = rValue;
+            } else if (channel === 'G') {
+              pixel.style.backgroundColor = `rgb(0, ${gValue}, 0)`;
+              pixel.textContent = gValue;
+            } else if (channel === 'B') {
+              pixel.style.backgroundColor = `rgb(0, 0, ${bValue})`;
+              pixel.textContent = bValue;
+            }
+            
+            pixel.addEventListener('click', () => {
+              document.getElementById('pixelInfo').style.display = 'block';
+              document.getElementById('pixelInfo').innerHTML = `
+                <strong>Pixel [${i}, ${j}]:</strong><br>
+                🔴 Red: ${rValue}<br>
+                🟢 Green: ${gValue}<br>
+                🔵 Blue: ${bValue}<br>
+                🎨 RGB: (${rValue}, ${gValue}, ${bValue})
+              `;
+            });
+            
+            container.appendChild(pixel);
+          }
+        }
+      }
+      
+
+      // Set grid template columns dynamically
+      const style = document.createElement('style');
+      style.textContent = `
+        #pixelMatrixRGB, #pixelMatrixR, #pixelMatrixG, #pixelMatrixB {
+          grid-template-columns: repeat(${width}, 1fr);
+        }
+      `;
+      createPixelMatrix('pixelMatrixRGB', 'RGB');
+      createPixelMatrix('pixelMatrixR', 'R');
+      createPixelMatrix('pixelMatrixG', 'G');
+      createPixelMatrix('pixelMatrixB', 'B');
+
+      document.head.appendChild(style);
+    }
+    </script>
+  </body>
+</html>
